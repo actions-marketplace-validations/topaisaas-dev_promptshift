@@ -4,6 +4,15 @@ import path from 'node:path';
 import { CheckCheckService } from '../lib/analytics/checkcheckService';
 import { PolarService } from '../lib/payments/polarService';
 import { ServerTelemetryStore } from '../lib/analytics/serverTelemetryStore';
+import {
+  STACK_CHIP_OPTIONS,
+  synthesizeStackSuite,
+  parseGitHubRepoInput,
+  inferStackChipsFromSignals,
+  compilePastedPromptOrPackageSuite,
+  calculateTokenRoiMetrics,
+} from '../lib/converter/stackSuiteGenerator';
+import { injectUtmParams, X_POSTS_CATALOG } from '../scripts/x-autopilot';
 
 async function runTests() {
   console.log('🧪 Running Sovereign (checkcheck) & Paywall Hardening Test Suite...\n');
@@ -31,7 +40,7 @@ async function runTests() {
   );
   console.log('✅ [1/4] PolarService.isValidLicenseKey() anti-bypass validation passed.');
 
-  // 2. Permanent Checkout Links Integrity
+  // 2. Permanent Checkout Links & Fail-Closed Checkout Verification
   for (const plan of ['single', 'pro', 'team'] as const) {
     const link = PolarService.getPermanentCheckoutLink(plan);
     assert.ok(
@@ -39,7 +48,11 @@ async function runTests() {
       `Permanent link for ${plan} must use buy.polar.sh/polar_cl_*, got: ${link}`
     );
   }
-  console.log('✅ [2/4] PolarService permanent HTTP-307 buy.polar.sh links verified.');
+  for (const fakeId of ['', '{CHECKOUT_ID}', 'polar_direct_999']) {
+    const checkRes = await PolarService.verifyCheckoutSession(fakeId);
+    assert.strictEqual(checkRes.verified, false, `Checkout bypass "${fakeId}" must fail closed`);
+  }
+  console.log('✅ [2/4] PolarService permanent HTTP-307 buy.polar.sh links & fail-closed verification passed.');
 
   // 3. ServerTelemetryStore & CheckCheckService 4-Matrix Verification
   ServerTelemetryStore.record({
@@ -99,19 +112,53 @@ async function runTests() {
       stage.signal_et_decision_arbitrage.length > 25,
       `Funnel stage ${stage.code_etape} must include detailed Agile Arbitrage decision`
     );
+    assert.ok(
+      !stage.fuite_identifiee.includes('X API blocked on HTTP 402'),
+      `Funnel stage ${stage.code_etape} must not contain stale X API HTTP 402 text`
+    );
   }
+  assert.strictEqual(
+    report.studioHealth.xAutopilotStatus.status,
+    'ACTIVE_LIVE',
+    'xAutopilotStatus must report ACTIVE_LIVE'
+  );
+
+  // Verify X Autopilot UTM injector edge cases (trailing punctuation, existing query params, sub-paths, hash)
+  assert.strictEqual(
+    injectUtmParams('Ship at https://promptshift.dev.', 'p01'),
+    'Ship at https://promptshift.dev?utm_source=x&utm_medium=social&utm_campaign=devrel_daily&utm_content=p01.',
+    'Trailing period must stay outside the injected UTM query string'
+  );
+  assert.strictEqual(
+    injectUtmParams('CLI: https://promptshift.dev/cli?ref=1', 'p02'),
+    'CLI: https://promptshift.dev/cli?ref=1&utm_source=x&utm_medium=social&utm_campaign=devrel_daily&utm_content=p02',
+    'Existing query parameters must append UTM with & without regex backtracking'
+  );
+  assert.strictEqual(
+    injectUtmParams('Bridge: https://promptshift.dev/convert/cursor-to-claude', 'p03'),
+    'Bridge: https://promptshift.dev/convert/cursor-to-claude?utm_source=x&utm_medium=social&utm_campaign=devrel_daily&utm_content=p03',
+    'Sub-paths must cleanly receive ?utm_source=...'
+  );
+  assert.strictEqual(
+    injectUtmParams('Try (https://promptshift.dev/convert/cursor-to-claude#dropzone), now!', 'p04'),
+    'Try (https://promptshift.dev/convert/cursor-to-claude?utm_source=x&utm_medium=social&utm_campaign=devrel_daily&utm_content=p04#dropzone), now!',
+    'Hash fragments and trailing ), punctuation must be preserved cleanly'
+  );
 
   const csv = CheckCheckService.toCsv(report);
   const csvLines = csv.trim().split('\n');
   assert.strictEqual(csvLines.length, 17, `Expected 17 CSV lines (header + 16 rows), got ${csvLines.length}`);
   console.log('✅ [3/4] CheckCheckService 4-matrix report (16 rails, 5 radars, 7 funnel stages + CSV) verified.');
 
-  // 4. Active Codebase Scan for Legacy Broken 404 Polar URLs
+  // 4. Active Codebase Scan for Legacy Broken 404 Polar URLs, Public Promo Leaks & Hardcoded Secrets
   const brokenPatterns = [
     'https://polar.sh/checkout/3e74e0dd',
     'https://polar.sh/checkout/f646306b',
     'https://polar.sh/checkout/9e8ca309',
     'Free Pro Pass Available',
+    'e.g. SMOKETEST',
+    'polar_oat_',
+    'whsec_7fmNAS',
   ];
 
   const activeDirs = ['app', 'lib', 'components', 'packages', 'public'];
@@ -149,7 +196,76 @@ async function runTests() {
     0,
     `Found legacy broken checkout URLs or stale free-pro copy:\n${violations.join('\n')}`
   );
-  console.log('✅ [4/4] Zero broken legacy Polar 404 URLs or stale free-pro claims across active runtime codebase.\n');
+  console.log('✅ [4/5] Zero broken legacy Polar 404 URLs or stale free-pro claims across active runtime codebase.');
+
+  // 5. 1-Click Stack Rules Builder, GitHub Repo Importer & X Catalog Conversion Hook Verification
+  assert.strictEqual(STACK_CHIP_OPTIONS.length, 8, 'Must provide all 8 interactive stack chips');
+  const stackSuite = synthesizeStackSuite(['nextjs15', 'react19_ts', 'supabase_rls', 'owasp_security']);
+  assert.strictEqual(stackSuite.totalFiles, 8, 'Synthesized stack suite must contain 8 files total');
+  assert.strictEqual(stackSuite.previewFiles, 2, 'Sliced starter preview must contain 2 files');
+  assert.strictEqual(stackSuite.lockedFileLabels.length, 6, '6 files must be staged/locked for $1.99 unlock');
+  assert.strictEqual(
+    1 + stackSuite.fullProject.rules.length + stackSuite.fullProject.knowledge_base.length,
+    8,
+    'fullProject must contain 8 files in RAM'
+  );
+  assert.strictEqual(
+    1 + stackSuite.slicedProject.rules.length + stackSuite.slicedProject.knowledge_base.length,
+    2,
+    'slicedProject must contain 2 files in RAM'
+  );
+
+  const parsedGh = parseGitHubRepoInput('https://github.com/vercel/next.js');
+  assert.deepStrictEqual(parsedGh, { owner: 'vercel', repo: 'next.js', fullName: 'vercel/next.js' });
+  const inferredChips = inferStackChipsFromSignals('vercel/next.js TypeScript Tailwind Supabase');
+  assert.ok(inferredChips.includes('nextjs15') && inferredChips.includes('supabase_rls'));
+
+  // Verify Mode 4 (Paste Prompt / package.json) & Token ROI Calculator
+  const pastedSuite = compilePastedPromptOrPackageSuite(
+    '{"name":"fintech-nextjs","dependencies":{"next":"15.1.0","@supabase/supabase-js":"2.48.0"}}'
+  );
+  assert.strictEqual(pastedSuite.totalFiles, 8, 'Mode 4 pasted package.json must compile into 8 files');
+  assert.strictEqual(pastedSuite.previewFiles, 2, 'Mode 4 must unlock 2 files in free preview');
+  assert.strictEqual(pastedSuite.lockedFileLabels.length, 6, 'Mode 4 must stage 6 locked files for $1.99');
+  assert.ok(pastedSuite.detectedChipIds.includes('nextjs15') && pastedSuite.detectedChipIds.includes('supabase_rls'));
+  const roiMetrics = calculateTokenRoiMetrics(8);
+  assert.ok(roiMetrics.roiSummaryBadge.includes('$42/mo') && roiMetrics.roiSummaryBadge.includes('$1.99'));
+
+  const annualCatalog = JSON.parse(
+    fs.readFileSync(path.join(rootDir, 'data', 'x_annual_posts_catalog.json'), 'utf8')
+  );
+  const postsHistory = JSON.parse(
+    fs.readFileSync(path.join(rootDir, 'data', 'x_posts_history.json'), 'utf8')
+  );
+  const postedIds = new Set(postsHistory.history.map((h: any) => h.id));
+  let deepLinkCount = 0;
+  for (const post of annualCatalog) {
+    if (!postedIds.has(post.id)) {
+      const withUtm = injectUtmParams(post.replyTweet, post.id);
+      assert.ok(
+        post.mainTweet.length < 280,
+        `Annual mainTweet ${post.id} exceeds 280 chars (${post.mainTweet.length})`
+      );
+      assert.ok(
+        withUtm.length < 280,
+        `Annual replyTweet+UTM ${post.id} exceeds 280 chars (${withUtm.length})`
+      );
+      assert.ok(
+        post.replyTweet.includes('$1.99'),
+        `Upcoming annual replyTweet ${post.id} must pitch the $1.99 impulse offer`
+      );
+      if (post.replyTweet.includes('/convert/')) deepLinkCount++;
+    }
+  }
+  assert.ok(deepLinkCount >= 100, `Expected >= 100 deep-linked /convert/[pair] posts, got ${deepLinkCount}`);
+
+  for (const post of X_POSTS_CATALOG) {
+    const withUtm = injectUtmParams(post.replyTweet, post.id);
+    assert.ok(post.mainTweet.length < 280, `Catalog mainTweet ${post.id} >= 280 chars`);
+    assert.ok(withUtm.length < 280, `Catalog replyTweet+UTM ${post.id} >= 280 chars`);
+    assert.ok(post.replyTweet.includes('$1.99'), `Catalog replyTweet ${post.id} missing $1.99`);
+  }
+  console.log('✅ [5/5] 1-Click 8-File Stack Builder, GitHub Repo Importer & 730 X Catalog (<280 chars + UTM) verified.\n');
   console.log('🎉 ALL SOVEREIGN CHECKCHECK & MONETIZATION HARDENING TESTS PASSED!');
 }
 

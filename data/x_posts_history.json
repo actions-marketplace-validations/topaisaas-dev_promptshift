@@ -1,6 +1,6 @@
 {
-  "lastRun": "2026-11-15T19:53:18.164Z",
-  "totalBroadcasts": 22,
+  "lastRun": "2026-12-29T04:22:25.123Z",
+  "totalBroadcasts": 99,
   "history": [
     {
       "id": "post-d001-morning",
@@ -199,6 +199,691 @@
       "replyTweetId": "2122055340753883222",
       "simulated": false,
       "retweetedBy3K": true
+    },
+    {
+      "id": "post-d012-morning",
+      "category": "multi-agent",
+      "postedAt": "2026-11-16T23:28:05.904Z",
+      "mainTweetId": "2122471771366690820",
+      "replyTweetId": "2122471783387574587",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d012-afternoon",
+      "category": "syntax-traps",
+      "postedAt": "2026-11-17T22:32:12.918Z",
+      "mainTweetId": "2122820096431124793",
+      "replyTweetId": "2122820108015862269",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d013-morning",
+      "category": "token-optimization",
+      "postedAt": "2026-11-18T22:12:28.406Z",
+      "mainTweetId": "2123177515590332833",
+      "replyTweetId": "2123177527229481434",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d013-afternoon",
+      "category": "multi-agent",
+      "postedAt": "2026-11-19T22:26:50.457Z",
+      "mainTweetId": "2123543519063072772",
+      "replyTweetId": "2123543530685501900",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d014-morning",
+      "category": "ast-parity",
+      "postedAt": "2026-11-20T21:54:43.347Z",
+      "mainTweetId": "2123897824349704266",
+      "replyTweetId": "2123897836001440095",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d014-afternoon",
+      "category": "ast-parity",
+      "postedAt": "2026-11-21T15:14:08.057Z",
+      "mainTweetId": "2124159400558436597",
+      "replyTweetId": "2124159412285681726",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d015-morning",
+      "category": "ci-cd",
+      "postedAt": "2026-11-21T16:58:45.681Z",
+      "mainTweetId": "2124185730641449393",
+      "replyTweetId": "2124185742347780513",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d015-afternoon",
+      "category": "multi-agent",
+      "postedAt": "2026-11-21T23:33:14.491Z",
+      "mainTweetId": "2124285005140824109",
+      "replyTweetId": "2124285016813478006",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d016-morning",
+      "category": "terminal",
+      "postedAt": "2026-11-22T16:34:46.484Z",
+      "mainTweetId": "2124542082807365725",
+      "replyTweetId": "2124542094299861088",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d016-afternoon",
+      "category": "multi-agent",
+      "postedAt": "2026-11-22T23:46:09.456Z",
+      "mainTweetId": "2124650643365253539",
+      "replyTweetId": "2124650655029624971",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d017-morning",
+      "category": "multi-agent",
+      "postedAt": "2026-11-23T20:29:17.189Z",
+      "mainTweetId": "2124963486803615826",
+      "replyTweetId": "2124963498707009575",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d017-afternoon",
+      "category": "ast-parity",
+      "postedAt": "2026-11-24T06:18:58.361Z",
+      "mainTweetId": "2125111886144323801",
+      "replyTweetId": "2125111897783517350",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d018-morning",
+      "category": "multi-agent",
+      "postedAt": "2026-11-24T19:40:09.585Z",
+      "mainTweetId": "2125313511509143877",
+      "replyTweetId": "2125313523102236761",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d018-afternoon",
+      "category": "ci-cd",
+      "postedAt": "2026-11-25T04:59:50.569Z",
+      "mainTweetId": "2125454361224708542",
+      "replyTweetId": "2125454372754915719",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d019-morning",
+      "category": "security",
+      "postedAt": "2026-11-25T18:48:10.834Z",
+      "mainTweetId": "2125662819182067995",
+      "replyTweetId": "2125662830712287437",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d019-afternoon",
+      "category": "multi-agent",
+      "postedAt": "2026-11-26T04:18:53.502Z",
+      "mainTweetId": "2125806442980474892",
+      "replyTweetId": "2125806454598689268",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d020-morning",
+      "category": "multi-agent",
+      "postedAt": "2026-11-26T18:36:07.586Z",
+      "mainTweetId": "2126022172334309660",
+      "replyTweetId": "2126022184011223510",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d020-afternoon",
+      "category": "multi-agent",
+      "postedAt": "2026-11-27T04:28:30.542Z",
+      "mainTweetId": "2126171251550925281",
+      "replyTweetId": "2126171263110418505",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d021-morning",
+      "category": "mcp-ecosystem",
+      "postedAt": "2026-11-27T18:24:49.628Z",
+      "mainTweetId": "2126381716205973789",
+      "replyTweetId": "2126381727836762506",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d021-afternoon",
+      "category": "multi-agent",
+      "postedAt": "2026-11-28T01:36:36.257Z",
+      "mainTweetId": "2126490377653768476",
+      "replyTweetId": "2126490389267779842",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d022-morning",
+      "category": "multi-agent",
+      "postedAt": "2026-11-28T17:08:13.495Z",
+      "mainTweetId": "2126724827784364522",
+      "replyTweetId": "2126724839415107962",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d022-afternoon",
+      "category": "token-optimization",
+      "postedAt": "2026-11-28T23:54:49.885Z",
+      "mainTweetId": "2126827153375601037",
+      "replyTweetId": "2126827165002125586",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d023-morning",
+      "category": "multi-agent",
+      "postedAt": "2026-11-29T17:07:30.930Z",
+      "mainTweetId": "2127087037232578688",
+      "replyTweetId": "2127087048871842084",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d023-afternoon",
+      "category": "ast-parity",
+      "postedAt": "2026-11-30T00:41:09.206Z",
+      "mainTweetId": "2127201199032037882",
+      "replyTweetId": "2127201210704769473",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d024-morning",
+      "category": "ast-parity",
+      "postedAt": "2026-11-30T21:38:33.787Z",
+      "mainTweetId": "2127517635835289845",
+      "replyTweetId": "2127517647608623353",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d024-afternoon",
+      "category": "terminal",
+      "postedAt": "2026-12-01T11:08:51.923Z",
+      "mainTweetId": "2127721555643801869",
+      "replyTweetId": "2127721567253672202",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d025-morning",
+      "category": "ci-cd",
+      "postedAt": "2026-12-02T12:38:13.129Z",
+      "mainTweetId": "2128106429542228196",
+      "replyTweetId": "2128106441345012106",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d025-afternoon",
+      "category": "multi-agent",
+      "postedAt": "2026-12-03T16:49:00.687Z",
+      "mainTweetId": "2128531931901911396",
+      "replyTweetId": "2128531943654367378",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d026-morning",
+      "category": "ast-parity",
+      "postedAt": "2026-12-04T09:47:37.856Z",
+      "mainTweetId": "2128788275863212342",
+      "replyTweetId": "2128788287510753460",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d026-afternoon",
+      "category": "multi-agent",
+      "postedAt": "2026-12-04T22:08:32.385Z",
+      "mainTweetId": "2128974731344814419",
+      "replyTweetId": "2128974743118205098",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d027-morning",
+      "category": "ast-parity",
+      "postedAt": "2026-12-05T03:46:45.114Z",
+      "mainTweetId": "2129059845575782648",
+      "replyTweetId": "2129059857198178449",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d027-afternoon",
+      "category": "security",
+      "postedAt": "2026-12-05T17:26:40.232Z",
+      "mainTweetId": "2129266184642265277",
+      "replyTweetId": "2129266196252066014",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d028-morning",
+      "category": "multi-agent",
+      "postedAt": "2026-12-06T00:28:59.753Z",
+      "mainTweetId": "2129372466623500702",
+      "replyTweetId": "2129372478304575832",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d028-afternoon",
+      "category": "ci-cd",
+      "postedAt": "2026-12-06T17:25:47.738Z",
+      "mainTweetId": "2129628352084353122",
+      "replyTweetId": "2129628363723604342",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d029-morning",
+      "category": "multi-agent",
+      "postedAt": "2026-12-07T00:34:19.987Z",
+      "mainTweetId": "2129736197501284808",
+      "replyTweetId": "2129736208997835012",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d029-afternoon",
+      "category": "mcp-ecosystem",
+      "postedAt": "2026-12-07T22:05:12.464Z",
+      "mainTweetId": "2130061056785760411",
+      "replyTweetId": "2130061068257136692",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d030-morning",
+      "category": "terminal",
+      "postedAt": "2026-12-08T07:50:48.729Z",
+      "mainTweetId": "2130208427980812528",
+      "replyTweetId": "2130208439850701010",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d030-afternoon",
+      "category": "multi-agent",
+      "postedAt": "2026-12-08T20:46:58.279Z",
+      "mainTweetId": "2130403755539448152",
+      "replyTweetId": "2130403767241613399",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d031-morning",
+      "category": "token-optimization",
+      "postedAt": "2026-12-09T07:02:31.243Z",
+      "mainTweetId": "2130558663613952118",
+      "replyTweetId": "2130558675248971960",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d031-afternoon",
+      "category": "multi-agent",
+      "postedAt": "2026-12-09T23:40:47.083Z",
+      "mainTweetId": "2130809884367052964",
+      "replyTweetId": "2130809896291496201",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d032-morning",
+      "category": "multi-agent",
+      "postedAt": "2026-12-11T01:54:27.544Z",
+      "mainTweetId": "2131205913356697868",
+      "replyTweetId": "2131205925117550830",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d032-afternoon",
+      "category": "ast-parity",
+      "postedAt": "2026-12-12T01:50:37.040Z",
+      "mainTweetId": "2131567334838214926",
+      "replyTweetId": "2131567346317918717",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d033-morning",
+      "category": "multi-agent",
+      "postedAt": "2026-12-13T00:28:00.790Z",
+      "mainTweetId": "2131908934747537631",
+      "replyTweetId": "2131908946202116574",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d033-afternoon",
+      "category": "ast-parity",
+      "postedAt": "2026-12-14T00:02:44.067Z",
+      "mainTweetId": "2132264960415904005",
+      "replyTweetId": "2132264972013224287",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d034-morning",
+      "category": "terminal",
+      "postedAt": "2026-12-15T05:34:04.800Z",
+      "mainTweetId": "2132710734194774514",
+      "replyTweetId": "2132710745703841875",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d034-afternoon",
+      "category": "ast-parity",
+      "postedAt": "2026-12-16T03:53:43.068Z",
+      "mainTweetId": "2133047865358663703",
+      "replyTweetId": "2133047876943253881",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d035-morning",
+      "category": "multi-agent",
+      "postedAt": "2026-12-16T19:05:50.730Z",
+      "mainTweetId": "2133277408694317394",
+      "replyTweetId": "2133277420358705383",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d035-afternoon",
+      "category": "multi-agent",
+      "postedAt": "2026-12-17T02:44:27.709Z",
+      "mainTweetId": "2133392824385024481",
+      "replyTweetId": "2133392836028445022",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d036-morning",
+      "category": "security",
+      "postedAt": "2026-12-17T15:19:21.819Z",
+      "mainTweetId": "2133582800754286700",
+      "replyTweetId": "2133582812414398921",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d036-afternoon",
+      "category": "multi-agent",
+      "postedAt": "2026-12-17T22:24:44.461Z",
+      "mainTweetId": "2133689850452742197",
+      "replyTweetId": "2133689862368711089",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d037-morning",
+      "category": "syntax-traps",
+      "postedAt": "2026-12-18T01:40:46.903Z",
+      "mainTweetId": "2133739186364559413",
+      "replyTweetId": "2133739197953446160",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d037-afternoon",
+      "category": "multi-agent",
+      "postedAt": "2026-12-18T15:15:35.802Z",
+      "mainTweetId": "2133944240832987417",
+      "replyTweetId": "2133944252606390549",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d038-morning",
+      "category": "multi-agent",
+      "postedAt": "2026-12-18T22:21:36.554Z",
+      "mainTweetId": "2134051450854441429",
+      "replyTweetId": "2134051462472708205",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d038-afternoon",
+      "category": "ast-parity",
+      "postedAt": "2026-12-19T01:34:26.455Z",
+      "mainTweetId": "2134099978578530435",
+      "replyTweetId": "2134099990150623403",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d039-morning",
+      "category": "mcp-ecosystem",
+      "postedAt": "2026-12-19T14:30:55.198Z",
+      "mainTweetId": "2134295386361884699",
+      "replyTweetId": "2134295397812326767",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d039-afternoon",
+      "category": "token-optimization",
+      "postedAt": "2026-12-19T21:37:41.695Z",
+      "mainTweetId": "2134402787383423340",
+      "replyTweetId": "2134402799022567647",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d040-morning",
+      "category": "ast-parity",
+      "postedAt": "2026-12-20T01:20:45.226Z",
+      "mainTweetId": "2134458921838338298",
+      "replyTweetId": "2134458933565657143",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d040-afternoon",
+      "category": "multi-agent",
+      "postedAt": "2026-12-20T14:45:58.227Z",
+      "mainTweetId": "2134661561738485808",
+      "replyTweetId": "2134661573235110231",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d041-morning",
+      "category": "ast-parity",
+      "postedAt": "2026-12-20T21:52:21.663Z",
+      "mainTweetId": "2134768866022621534",
+      "replyTweetId": "2134768877561163827",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d041-afternoon",
+      "category": "multi-agent",
+      "postedAt": "2026-12-21T01:30:40.027Z",
+      "mainTweetId": "2134823805076054416",
+      "replyTweetId": "2134823816539099430",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d042-morning",
+      "category": "ast-parity",
+      "postedAt": "2026-12-21T18:08:49.642Z",
+      "mainTweetId": "2135074999686094873",
+      "replyTweetId": "2135075011308531859",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d042-afternoon",
+      "category": "terminal",
+      "postedAt": "2026-12-22T00:57:58.258Z",
+      "mainTweetId": "2135177963725349229",
+      "replyTweetId": "2135177975398088865",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d043-morning",
+      "category": "multi-agent",
+      "postedAt": "2026-12-22T16:05:30.952Z",
+      "mainTweetId": "2135406355359899690",
+      "replyTweetId": "2135406367028531522",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d043-afternoon",
+      "category": "multi-agent",
+      "postedAt": "2026-12-22T23:28:53.062Z",
+      "mainTweetId": "2135517932289511864",
+      "replyTweetId": "2135517944230613355",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d044-morning",
+      "category": "ast-parity",
+      "postedAt": "2026-12-23T15:57:18.084Z",
+      "mainTweetId": "2135766676209643672",
+      "replyTweetId": "2135766687752270015",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d044-afternoon",
+      "category": "security",
+      "postedAt": "2026-12-23T23:25:56.251Z",
+      "mainTweetId": "2135879578572779603",
+      "replyTweetId": "2135879590249730077",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d045-morning",
+      "category": "token-optimization",
+      "postedAt": "2026-12-24T15:52:29.100Z",
+      "mainTweetId": "2136127851673919913",
+      "replyTweetId": "2136127863409524884",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d045-afternoon",
+      "category": "multi-agent",
+      "postedAt": "2026-12-24T23:11:42.910Z",
+      "mainTweetId": "2136238388034584664",
+      "replyTweetId": "2136238399556366427",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d046-morning",
+      "category": "multi-agent",
+      "postedAt": "2026-12-25T15:55:53.998Z",
+      "mainTweetId": "2136491099015242083",
+      "replyTweetId": "2136491110641844372",
+      "simulated": false,
+      "retweetedBy3K": true
+    },
+    {
+      "id": "post-d046-afternoon",
+      "category": "multi-agent",
+      "postedAt": "2026-12-25T23:09:47.005Z",
+      "mainTweetId": "mock_main_1798240187005",
+      "replyTweetId": "mock_reply_1798240187005",
+      "simulated": true
+    },
+    {
+      "id": "post-d047-morning",
+      "category": "token-optimization",
+      "postedAt": "2026-12-26T15:10:28.099Z",
+      "mainTweetId": "mock_main_1798297828099",
+      "replyTweetId": "mock_reply_1798297828099",
+      "simulated": true
+    },
+    {
+      "id": "post-d047-afternoon",
+      "category": "mcp-ecosystem",
+      "postedAt": "2026-12-26T22:18:54.322Z",
+      "mainTweetId": "mock_main_1798323534322",
+      "replyTweetId": "mock_reply_1798323534322",
+      "simulated": true
+    },
+    {
+      "id": "post-d048-morning",
+      "category": "multi-agent",
+      "postedAt": "2026-12-27T01:49:37.776Z",
+      "mainTweetId": "mock_main_1798336177776",
+      "replyTweetId": "mock_reply_1798336177776",
+      "simulated": true
+    },
+    {
+      "id": "post-d048-afternoon",
+      "category": "multi-agent",
+      "postedAt": "2026-12-27T15:35:20.425Z",
+      "mainTweetId": "mock_main_1798385720425",
+      "replyTweetId": "mock_reply_1798385720425",
+      "simulated": true
+    },
+    {
+      "id": "post-d049-morning",
+      "category": "token-optimization",
+      "postedAt": "2026-12-27T22:36:14.772Z",
+      "mainTweetId": "mock_main_1798410974772",
+      "replyTweetId": "mock_reply_1798410974772",
+      "simulated": true
+    },
+    {
+      "id": "post-d049-afternoon",
+      "category": "ast-parity",
+      "postedAt": "2026-12-28T19:22:44.450Z",
+      "mainTweetId": "mock_main_1798485764450",
+      "replyTweetId": "mock_reply_1798485764450",
+      "simulated": true
+    },
+    {
+      "id": "post-d050-morning",
+      "category": "ci-cd",
+      "postedAt": "2026-12-29T04:22:25.123Z",
+      "mainTweetId": "mock_main_1798518145123",
+      "replyTweetId": "mock_reply_1798518145123",
+      "simulated": true
     }
   ]
 }

@@ -55,18 +55,21 @@ import {
   EventType,
 } from '@/lib/analytics/analyticsTypes';
 import type { CheckCheckReport } from '@/lib/analytics/checkcheckService';
+import type { PolarLiveCommercialSnapshot } from '@/lib/payments/polarService';
 import { CHAT_SEO_TARGET_MATRIX } from '@/lib/seo/gscParser';
 import { ClientVault } from '@/lib/storage/clientVault';
-
-const ADMIN_STORAGE_AUTH = 'promptshift_admin_session';
+import { PromoManager } from '@/lib/promo/promoManager';
 
 export default function AdminDashboardPage() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [passkeyInput, setPasskeyInput] = useState('');
   const [authError, setAuthError] = useState('');
+  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
   const [period, setPeriod] = useState<AnalyticsPeriod>('7d');
   const [events, setEvents] = useState<AnalyticsEvent[]>([]);
+  const [polarMetrics, setPolarMetrics] = useState<PolarLiveCommercialSnapshot | null>(null);
   const [isCopiedPost, setIsCopiedPost] = useState(false);
+  const [copiedOmnichannelId, setCopiedOmnichannelId] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [hoveredBarIndex, setHoveredBarIndex] = useState<number | null>(null);
 
@@ -133,7 +136,7 @@ export default function AdminDashboardPage() {
         setSeoFeedback(data.message || 'Service account not configured.');
       }
     } catch (e: any) {
-      setSeoFeedback(`Erreur : ${e.message}`);
+      setSeoFeedback(`Error: ${e.message}`);
     } finally {
       setSeoLoading(false);
     }
@@ -171,14 +174,23 @@ export default function AdminDashboardPage() {
     }
   };
 
-  // Check persisted admin session on mount
+  // Check server-side HttpOnly admin session cookie on mount
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const savedAuth = sessionStorage.getItem(ADMIN_STORAGE_AUTH);
-      if (savedAuth === 'true') {
-        setIsAuthenticated(true);
-      }
-    }
+    let active = true;
+    fetch('/api/admin/auth', { cache: 'no-store' })
+      .then((res) => res.json())
+      .then((data) => {
+        if (active && data?.authenticated === true) {
+          setIsAuthenticated(true);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setIsCheckingAuth(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   // Load events (merges local storage with server buffer — strictly 100% REAL telemetry)
@@ -189,10 +201,12 @@ export default function AdminDashboardPage() {
     loaded = loaded.filter((e) => e && e.id && !e.id.startsWith('ev_pv_') && !e.id.startsWith('ev_conv_'));
 
     try {
-      const adminKey = passkeyInput.trim() || 'promptshift-admin-2026';
-      const res = await fetch(`/api/analytics?key=${encodeURIComponent(adminKey)}&period=30d`);
+      const res = await fetch('/api/analytics?period=30d', { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
+        if (data.polarCommercialMetrics) {
+          setPolarMetrics(data.polarCommercialMetrics);
+        }
         if (data.events && Array.isArray(data.events) && data.events.length > 0) {
           const map = new Map<string, AnalyticsEvent>();
           loaded.forEach((e) => map.set(e.id, e));
@@ -203,6 +217,8 @@ export default function AdminDashboardPage() {
             (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
           );
         }
+      } else if (res.status === 401) {
+        setIsAuthenticated(false);
       }
     } catch {
       // Offline fallback
@@ -222,25 +238,35 @@ export default function AdminDashboardPage() {
     }
   }, [isAuthenticated]);
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
-    const masterKey = process.env.NEXT_PUBLIC_ADMIN_KEY || 'promptshift-admin-2026';
-    if (passkeyInput.trim() === masterKey || passkeyInput.trim() === 'promptshift-admin-2026' || passkeyInput.trim() === 'admin') {
-      setIsAuthenticated(true);
-      if (typeof window !== 'undefined') {
-        sessionStorage.setItem(ADMIN_STORAGE_AUTH, 'true');
+    try {
+      const res = await fetch('/api/admin/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ passkey: passkeyInput.trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.authenticated) {
+        setPasskeyInput('');
+        setIsAuthenticated(true);
+      } else {
+        setAuthError(data.error || 'Invalid administrator security key.');
       }
-    } else {
-      setAuthError('Invalid administrator security key.');
+    } catch {
+      setAuthError('Authentication service unreachable. Please retry.');
     }
   };
 
-  const handleLogout = () => {
-    setIsAuthenticated(false);
-    if (typeof window !== 'undefined') {
-      sessionStorage.removeItem(ADMIN_STORAGE_AUTH);
+  const handleLogout = async () => {
+    try {
+      await fetch('/api/admin/auth', { method: 'DELETE' });
+    } catch {
+      // ignore
     }
+    PromoManager.deactivateVip();
+    setIsAuthenticated(false);
   };
 
   // Compile active telemetry filter
@@ -345,7 +371,7 @@ AI project interoperability is accelerating. Key telemetry highlights recorded o
 
 PromptShift empowers engineering teams to bridge Gemini/Antigravity to Claude, Cursor, or OpenAI in 1 click, with 100% in-RAM execution and zero data retention.
 
-Try it with your project: https://promptshift.dev
+Try it with your project: https://promptshift.dev?utm_source=linkedin&utm_medium=social&utm_campaign=founder_metrics
 
 #ArtificialIntelligence #DevTools #Nextjs #Claude3 #Cursor #OpenAI #BuildInPublic`;
   }, [summary, period]);
@@ -355,6 +381,20 @@ Try it with your project: https://promptshift.dev
     setIsCopiedPost(true);
     setTimeout(() => setIsCopiedPost(false), 2500);
   };
+
+  const copyOmnichannelSnippet = (id: string, text: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedOmnichannelId(id);
+    setTimeout(() => setCopiedOmnichannelId((prev) => (prev === id ? null : prev)), 2500);
+  };
+
+  if (isCheckingAuth) {
+    return (
+      <div className="min-h-screen bg-[#07090e] text-slate-400 flex items-center justify-center font-mono text-xs">
+        Verifying sovereign admin session...
+      </div>
+    );
+  }
 
   // If not authenticated, show cyber security gate
   if (!isAuthenticated) {
@@ -505,18 +545,19 @@ Try it with your project: https://promptshift.dev
 
             <button
               onClick={() => {
-                ClientVault.setActivePlan('pro');
-                window.open('/?checkout=success&plan=pro', '_blank');
+                PromoManager.activateAdminPreview();
+                window.open('/', '_blank');
               }}
-              title="Test the website with full Pro Developer Pass unlocked (0€, no credit card required)"
+              title="Preview the site locally with Admin Sandbox Pro unlocked (no synthetic order recorded)"
               className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500/20 to-teal-500/20 hover:from-emerald-500/30 hover:to-teal-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
             >
               <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
-              <span>⚡ Test Site (Free Pro)</span>
+              <span>⚡ Admin Preview (Pro)</span>
             </button>
 
             <button
               onClick={() => {
+                PromoManager.deactivateVip();
                 ClientVault.clearSessionData();
                 alert('Browser sandbox reset: you are now browsing as a 100% Free unauthenticated visitor.');
               }}
@@ -978,7 +1019,7 @@ Try it with your project: https://promptshift.dev
               </div>
               <div className="flex items-baseline gap-1 mt-1">
                 <span className="text-2xl font-black text-white font-mono">{summary.geoSearchInbound.chatgptClicks}</span>
-                <span className="text-[10px] text-emerald-300 font-bold">clics</span>
+                <span className="text-[10px] text-emerald-300 font-bold">clicks</span>
               </div>
               <div className="text-[10px] text-slate-500 mt-1 truncate">
                 SearchGPT &amp; citations
@@ -993,10 +1034,10 @@ Try it with your project: https://promptshift.dev
               </div>
               <div className="flex items-baseline gap-1 mt-1">
                 <span className="text-2xl font-black text-white font-mono">{summary.geoSearchInbound.perplexityClicks}</span>
-                <span className="text-[10px] text-cyan-300 font-bold">clics</span>
+                <span className="text-[10px] text-cyan-300 font-bold">clicks</span>
               </div>
               <div className="text-[10px] text-slate-500 mt-1 truncate">
-                Recherches perplexity.ai
+                perplexity.ai searches
               </div>
             </div>
 
@@ -1008,7 +1049,7 @@ Try it with your project: https://promptshift.dev
               </div>
               <div className="flex items-baseline gap-1 mt-1">
                 <span className="text-2xl font-black text-white font-mono">{summary.geoSearchInbound.claudeClicks}</span>
-                <span className="text-[10px] text-amber-300 font-bold">clics</span>
+                <span className="text-[10px] text-amber-300 font-bold">clicks</span>
               </div>
               <div className="text-[10px] text-slate-500 mt-1 truncate">
                 Anthropic claude.ai
@@ -1023,10 +1064,10 @@ Try it with your project: https://promptshift.dev
               </div>
               <div className="flex items-baseline gap-1 mt-1">
                 <span className="text-2xl font-black text-white font-mono">{summary.geoSearchInbound.googleSearchClicks}</span>
-                <span className="text-[10px] text-blue-300 font-bold">clics</span>
+                <span className="text-[10px] text-blue-300 font-bold">clicks</span>
               </div>
               <div className="text-[10px] text-slate-500 mt-1 truncate">
-                Recherche organique
+                Organic search
               </div>
             </div>
 
@@ -1038,7 +1079,7 @@ Try it with your project: https://promptshift.dev
               </div>
               <div className="flex items-baseline gap-1 mt-1">
                 <span className="text-2xl font-black text-white font-mono">{summary.geoSearchInbound.xSocialClicks}</span>
-                <span className="text-[10px] text-slate-400 font-bold">clics</span>
+                <span className="text-[10px] text-slate-400 font-bold">clicks</span>
               </div>
               <div className="text-[10px] text-slate-500 mt-1 truncate">
                 @promptshift_dev
@@ -1095,7 +1136,7 @@ Try it with your project: https://promptshift.dev
                     summary.geoSearchInbound.recentReferrals.map((r) => (
                       <tr key={r.id} className="hover:bg-slate-900/40 transition-colors">
                         <td className="p-3 text-textMuted whitespace-nowrap">
-                          {new Date(r.timestamp).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} - {new Date(r.timestamp).toLocaleDateString('fr-FR', { month: '2-digit', day: '2-digit' })}
+                          {new Date(r.timestamp).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })} - {new Date(r.timestamp).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit' })}
                         </td>
                         <td className="p-3">
                           <span
@@ -1110,7 +1151,7 @@ Try it with your project: https://promptshift.dev
                                 ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
                                 : r.sourceName.includes('X.com')
                                 ? 'bg-slate-800 text-slate-300 border border-slate-700'
-                                : r.sourceName.includes('Crawler') || r.sourceName.includes('Indexeur')
+                                : r.sourceName.includes('Crawler') || r.sourceName.includes('Indexer')
                                 ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
                                 : 'bg-slate-900 text-slate-400'
                             }`}
@@ -1126,7 +1167,7 @@ Try it with your project: https://promptshift.dev
                           </span>
                         </td>
                         <td className="p-3 text-slate-400 text-[10px] truncate max-w-xs" title={r.userAgentSnippet}>
-                          {r.userAgentSnippet || 'navigateur web standard'}
+                          {r.userAgentSnippet || 'standard web browser'}
                         </td>
                       </tr>
                     ))
@@ -1390,8 +1431,8 @@ Try it with your project: https://promptshift.dev
                       return (
                         <tr key={entry.id} className="hover:bg-slate-900/40 transition-colors">
                           <td className="p-3 text-textMuted whitespace-nowrap">
-                            {new Date(entry.timestamp).toLocaleDateString('fr-FR', { month: '2-digit', day: '2-digit' })} -{' '}
-                            {new Date(entry.timestamp).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+                            {new Date(entry.timestamp).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit' })} -{' '}
+                            {new Date(entry.timestamp).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
                           </td>
                           <td className="p-3">
                             <span
@@ -1402,8 +1443,8 @@ Try it with your project: https://promptshift.dev
                           </td>
                           <td className="p-3 text-cyan-300 font-mono font-medium">{entry.path}</td>
                           <td className="p-3 text-slate-300 text-xs font-sans">
-                            {entry.campaignOrPost === 'Lien direct bio/post' ? (
-                              <span className="text-slate-400 italic">Lien direct bio/post</span>
+                            {entry.campaignOrPost === 'Direct Bio / Post Link' ? (
+                              <span className="text-slate-400 italic">Direct Bio / Post Link</span>
                             ) : (
                               <span className="px-2 py-0.5 rounded bg-slate-900 border border-indigo-500/30 text-indigo-300 text-[10px] font-mono font-semibold">
                                 {entry.campaignOrPost}
@@ -1420,7 +1461,7 @@ Try it with your project: https://promptshift.dev
                               ) : entry.deviceType === 'tablet' ? (
                                 <>
                                   <Tablet className="w-3 h-3 text-amber-400" />
-                                  <span>Tablette</span>
+                                  <span>Tablet</span>
                                 </>
                               ) : (
                                 <>
@@ -1433,13 +1474,13 @@ Try it with your project: https://promptshift.dev
                           <td className="p-3">
                             <span
                               className={`px-2 py-0.5 rounded-full text-[10px] font-bold inline-flex items-center gap-1 ${
-                                entry.actionTriggered.includes('Payment Completed') || entry.actionTriggered === 'Achat validé'
+                                entry.actionTriggered.includes('Payment Completed')
                                   ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                                  : entry.actionTriggered === 'Passage en caisse'
+                                  : entry.actionTriggered.includes('Checkout')
                                   ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/40'
-                                  : entry.actionTriggered === 'Collision paywall 402'
+                                  : entry.actionTriggered.includes('Paywall')
                                   ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                                  : entry.actionTriggered === 'Upload projet'
+                                  : entry.actionTriggered.includes('Upload')
                                   ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
                                   : 'bg-slate-900 text-slate-400 border border-slate-800'
                               }`}
@@ -1639,10 +1680,10 @@ Try it with your project: https://promptshift.dev
                       onClick={resetFilters}
                       className="text-[10px] text-amber-400 hover:underline cursor-pointer font-bold"
                     >
-                      Effacer {activeFiltersCount} filtres
+                      Clear {activeFiltersCount} filters
                     </button>
                   ) : (
-                    <span className="text-[10px] text-slate-600 font-mono">Vue globale</span>
+                    <span className="text-[10px] text-slate-600 font-mono">Global view</span>
                   )}
                 </div>
               </div>
@@ -1661,10 +1702,10 @@ Try it with your project: https://promptshift.dev
               </div>
               <div className="flex items-baseline gap-1.5">
                 <span className="text-2xl font-black text-white">{summary.totalConversions}</span>
-                <span className="text-[10px] text-emerald-400 font-bold">100% SUCCESS</span>
+                <span className="text-[10px] text-emerald-400 font-bold">IN-RAM</span>
               </div>
               <p className="text-[10px] text-textMuted mt-1">
-                {summary.freeConversions} free • {summary.paidConversions} paid • {summary.vipConversions} VIP
+                {summary.freeConversions} free • {polarMetrics?.totalPaidOrders ?? summary.paidConversions} Polar paid • {polarMetrics?.totalCheckoutsInitiated ?? 0} checkouts
               </p>
             </div>
 
@@ -1677,7 +1718,7 @@ Try it with your project: https://promptshift.dev
               <div className="flex items-baseline gap-1.5">
                 <span className="text-2xl font-black text-white">{summary.totalPageViews}</span>
                 <span className="text-[10px] text-textMuted font-mono">
-                  {summary.uniqueSessions} session{summary.uniqueSessions > 1 ? 's' : ''} unique{summary.uniqueSessions > 1 ? 's' : ''}
+                  {summary.uniqueSessions} unique session{summary.uniqueSessions > 1 ? 's' : ''}
                 </span>
               </div>
               <p className="text-[10px] text-emerald-400 font-semibold mt-1">
@@ -1734,22 +1775,20 @@ Try it with your project: https://promptshift.dev
               </p>
             </div>
 
-            {/* KPI 6: Monetization Readiness */}
+            {/* KPI 6: Polar Live Ground-Truth Revenue */}
             <div className="p-4 rounded-2xl bg-cardBg border border-borderColor flex flex-col justify-between shadow-lg relative overflow-hidden group hover:border-cyan-500/50 transition-colors">
               <div className="flex items-center justify-between text-textMuted mb-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider">Paid Conversions</span>
+                <span className="text-[11px] font-bold uppercase tracking-wider">Polar Net Revenue</span>
                 <TrendingUp className="w-4 h-4 text-emerald-400" />
               </div>
               <div className="flex items-baseline gap-1.5">
                 <span className="text-2xl font-black text-emerald-400">
-                  {summary.totalConversions > 0
-                    ? Math.round(((summary.paidConversions + summary.vipConversions) / summary.totalConversions) * 100)
-                    : 0}%
+                  ${(polarMetrics?.totalNetRevenueUsd ?? 0).toFixed(2)}
                 </span>
-                <span className="text-[10px] text-textMuted">pro/team/vip</span>
+                <span className="text-[10px] text-textMuted">USD</span>
               </div>
               <p className="text-[10px] text-textMuted mt-1">
-                {summary.fileCountDistribution.over50Files + summary.fileCountDistribution.sixteenTo50Files + summary.fileCountDistribution.sixTo15Files} projects &gt; 5 files
+                {polarMetrics?.totalPaidOrders ?? 0} paid orders • {polarMetrics?.totalCheckoutsInitiated ?? 0} checkouts
               </p>
             </div>
           </div>
@@ -1783,12 +1822,12 @@ Try it with your project: https://promptshift.dev
             <table className="w-full text-left text-xs border-collapse">
               <thead className="bg-slate-900/90 text-textMuted uppercase font-mono text-[10px] border-b border-slate-800">
                 <tr>
-                  <th className="py-3 px-4 w-[16%]">Axe / Pilier</th>
+                  <th className="py-3 px-4 w-[16%]">Strategic Pillar</th>
                   <th className="py-3 px-4 w-[14%]">Observed Metric</th>
-                  <th className="py-3 px-4 w-[20%]">Signal & Diagnostic</th>
-                  <th className="py-3 px-4 w-[22%]">Dilemme (Option A vs B)</th>
-                  <th className="py-3 px-4 w-[20%]">Arbitrage Agile & Action</th>
-                  <th className="py-3 px-4 w-[8%] text-center">Urgence</th>
+                  <th className="py-3 px-4 w-[20%]">Signal &amp; Diagnostic</th>
+                  <th className="py-3 px-4 w-[22%]">Trade-Off (Option A vs B)</th>
+                  <th className="py-3 px-4 w-[20%]">Agile Arbitrage &amp; Action</th>
+                  <th className="py-3 px-4 w-[8%] text-center">Urgency</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/80 font-sans text-xs">
@@ -1809,16 +1848,16 @@ Try it with your project: https://promptshift.dev
                     </td>
                     <td className="py-3.5 px-4 align-top text-[11px] space-y-1.5">
                       <div className="p-2 rounded-lg bg-slate-950/70 border border-slate-800 text-slate-400">
-                        <strong className="text-slate-300">A:</strong> {item.tradeoffA.replace(/^Option A : /, '')}
+                        <strong className="text-slate-300">A:</strong> {item.tradeoffA.replace(/^Option A\s*:\s*/, '')}
                       </div>
                       <div className="p-2 rounded-lg bg-cyan-950/30 border border-cyan-500/20 text-cyan-200">
-                        <strong className="text-cyan-400">B:</strong> {item.tradeoffB.replace(/^Option B : /, '')}
+                        <strong className="text-cyan-400">B:</strong> {item.tradeoffB.replace(/^Option B\s*:\s*/, '')}
                       </div>
                     </td>
                     <td className="py-3.5 px-4 align-top text-[11px]">
                       <div className="font-bold text-cyan-300 mb-1">{item.recommendedArbitrage}</div>
                       <div className="p-2 rounded-lg bg-emerald-950/30 border border-emerald-500/20 text-emerald-300 text-[10px] font-mono">
-                        ⚡ <strong>Action :</strong> {item.immediateAgileAction}
+                        ⚡ <strong>Action:</strong> {item.immediateAgileAction}
                       </div>
                     </td>
                     <td className="py-3.5 px-4 align-top text-center">
@@ -1852,17 +1891,17 @@ Try it with your project: https://promptshift.dev
                 <div className="flex items-center gap-2 flex-wrap">
                   <h2 className="text-base font-bold text-white">Edge Infrastructure Telemetry (Cloudflare Anycast + Vercel Analytics)</h2>
                   <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-bold">
-                    100% GRATUIT & SOUVERAIN
+                    100% SOVEREIGN &amp; REAL
                   </span>
                 </div>
                 <p className="text-xs text-textMuted mt-0.5">
-                  CDN performance monitoring, bandwidth savings, and authorized AI crawlers
+                  Observed serverless invocations, AI crawlers, and external Vercel / Cloudflare Analytics pointers (zero fabricated constants)
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-2 text-xs font-mono text-slate-400">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>Edge Anycast 0$ Egress</span>
+              <span>Edge Anycast $0 Egress</span>
             </div>
           </div>
 
@@ -1874,26 +1913,30 @@ Try it with your project: https://promptshift.dev
                 <Server className="w-4 h-4 text-cyan-400" />
               </div>
               <div className="flex items-baseline gap-1.5">
-                <span className="text-2xl font-black text-cyanGlow">{summary.edgeStats.cloudflareCacheHitRatio}%</span>
-                <span className="text-[10px] text-emerald-400 font-bold">CDN Anycast</span>
+                <span className="text-xl font-black text-cyanGlow">
+                  {summary.edgeStats.cloudflareCacheHitRatio !== null
+                    ? `${summary.edgeStats.cloudflareCacheHitRatio}%`
+                    : 'N/A'}
+                </span>
+                <span className="text-[10px] text-slate-400 font-bold">External Dashboard</span>
               </div>
               <p className="text-[10px] text-textMuted mt-1">
-                {summary.edgeStats.edgeBandwidthSavedMB} MB servis sans solliciter le serveur
+                Measured in Cloudflare Analytics (never synthesized in-RAM)
               </p>
             </div>
 
             {/* Card 2: AI Bot Crawlers */}
             <div className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 flex flex-col justify-between">
               <div className="flex items-center justify-between text-textMuted mb-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider">Indexation GEO (AI Bots)</span>
+                <span className="text-[11px] font-bold uppercase tracking-wider">GEO Indexing (AI Bots)</span>
                 <Cpu className="w-4 h-4 text-emerald-400" />
               </div>
               <div className="flex items-baseline gap-1.5">
                 <span className="text-2xl font-black text-white">{summary.edgeStats.aiBotsAllowedCount}</span>
-                <span className="text-[10px] text-emerald-300 font-mono">crawlers IA</span>
+                <span className="text-[10px] text-emerald-300 font-mono">AI crawlers</span>
               </div>
               <p className="text-[10px] text-textMuted mt-1">
-                ClaudeBot, GPTBot, PerplexityBot indexant llms.txt
+                ClaudeBot, GPTBot, PerplexityBot indexing llms.txt
               </p>
             </div>
 
@@ -1919,11 +1962,17 @@ Try it with your project: https://promptshift.dev
                 <CheckCircle2 className="w-4 h-4 text-cyan-400" />
               </div>
               <div className="flex items-baseline gap-1.5">
-                <span className="text-2xl font-black text-emerald-400">{summary.edgeStats.coreWebVitalsLcpSec}s</span>
-                <span className="text-[10px] text-emerald-300 font-mono">LCP (Fast)</span>
+                <span className="text-xl font-black text-emerald-400">
+                  {summary.edgeStats.coreWebVitalsLcpSec !== null
+                    ? `${summary.edgeStats.coreWebVitalsLcpSec}s`
+                    : 'N/A'}
+                </span>
+                <span className="text-[10px] text-slate-400 font-mono">Vercel Analytics</span>
               </div>
               <p className="text-[10px] text-textMuted mt-1">
-                INP: {summary.edgeStats.coreWebVitalsInpMs}ms • CLS: {summary.edgeStats.coreWebVitalsCls.toFixed(2)}
+                {summary.edgeStats.coreWebVitalsInpMs !== null && summary.edgeStats.coreWebVitalsCls !== null
+                  ? `INP: ${summary.edgeStats.coreWebVitalsInpMs}ms • CLS: ${summary.edgeStats.coreWebVitalsCls.toFixed(2)}`
+                  : 'Real user CWV tracked via @vercel/analytics'}
               </p>
             </div>
           </div>
@@ -2313,7 +2362,7 @@ Try it with your project: https://promptshift.dev
               </div>
               <div>
                 <h2 className="text-sm font-extrabold text-white flex items-center gap-2">
-                  Google Search Console & Indexation Autonome (API)
+                  Google Search Console &amp; Autonomous Indexing (API)
                   <span className="px-2 py-0.5 rounded-full text-[10px] bg-emerald-500/20 text-emerald-300 font-mono border border-emerald-500/30">
                     Property Deployed
                   </span>
@@ -2331,7 +2380,7 @@ Try it with your project: https://promptshift.dev
                 rel="noopener noreferrer"
                 className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs flex items-center gap-1.5 border border-slate-700 transition-colors"
               >
-                <span>Rouvrir Search Console</span>
+                <span>Open Search Console</span>
                 <ExternalLink className="w-3.5 h-3.5" />
               </a>
             </div>
@@ -2341,9 +2390,9 @@ Try it with your project: https://promptshift.dev
             {/* Vector 1: Root HTML file */}
             <div className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 flex flex-col justify-between gap-2">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-mono text-slate-400">Vecteur 1 : Racine</span>
+                <span className="text-[10px] font-mono text-slate-400">Vector 1: Root Verification</span>
                 <span className="inline-flex items-center gap-1 text-[10px] text-emerald-400 font-bold">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> En ligne
+                  <CheckCircle2 className="w-3.5 h-3.5" /> Online
                 </span>
               </div>
               <div className="text-xs font-mono text-cyan-300 truncate">
@@ -2359,7 +2408,7 @@ Try it with your project: https://promptshift.dev
               <div className="flex items-center justify-between">
                 <span className="text-[10px] font-mono text-slate-400">Vector 2: Sitemap Prefix</span>
                 <span className="inline-flex items-center gap-1 text-[10px] text-emerald-400 font-bold">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> En ligne
+                  <CheckCircle2 className="w-3.5 h-3.5" /> Online
                 </span>
               </div>
               <div className="text-xs font-mono text-cyan-300 truncate">
@@ -2373,7 +2422,7 @@ Try it with your project: https://promptshift.dev
             {/* Vector 3: Meta Tag */}
             <div className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 flex flex-col justify-between gap-2">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-mono text-slate-400">Vecteur 3 : Balise Meta</span>
+                <span className="text-[10px] font-mono text-slate-400">Vector 3: HTML Meta Tag</span>
                 <span className="inline-flex items-center gap-1 text-[10px] text-emerald-400 font-bold">
                   <CheckCircle2 className="w-3.5 h-3.5" /> Active
                 </span>
@@ -2390,7 +2439,7 @@ Try it with your project: https://promptshift.dev
           {/* GSC Performance Baseline (CSV Export Data 2026-11-08) */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <div className="p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800 flex flex-col justify-between">
-              <span className="text-[10px] uppercase font-bold text-slate-400 font-mono">Clics Organiques GSC</span>
+              <span className="text-[10px] uppercase font-bold text-slate-400 font-mono">GSC Organic Clicks</span>
               <div className="text-xl font-black text-white font-mono mt-1">
                 {seoStatus?.gscReport?.summary?.totalClicks ?? 0}
               </div>
@@ -2398,28 +2447,28 @@ Try it with your project: https://promptshift.dev
             </div>
 
             <div className="p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800 flex flex-col justify-between">
-              <span className="text-[10px] uppercase font-bold text-slate-400 font-mono">Impressions GSC</span>
+              <span className="text-[10px] uppercase font-bold text-slate-400 font-mono">GSC Impressions</span>
               <div className="text-xl font-black text-white font-mono mt-1">
                 {seoStatus?.gscReport?.summary?.totalImpressions ?? 0}
               </div>
-              <span className="text-[10px] text-slate-500 mt-1">Recherche Web Google</span>
+              <span className="text-[10px] text-slate-500 mt-1">Google Web Search</span>
             </div>
 
             <div className="p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800 flex flex-col justify-between">
-              <span className="text-[10px] uppercase font-bold text-slate-400 font-mono">Taux de Clic (CTR)</span>
+              <span className="text-[10px] uppercase font-bold text-slate-400 font-mono">Click-Through Rate (CTR)</span>
               <div className="text-xl font-black text-cyan-300 font-mono mt-1">
                 {(seoStatus?.gscReport?.summary?.averageCtr ?? 0).toFixed(1)}%
               </div>
-              <span className="text-[10px] text-slate-500 mt-1">Indexation en cours</span>
+              <span className="text-[10px] text-slate-500 mt-1">Indexing in progress</span>
             </div>
 
             <div className="p-3.5 rounded-2xl bg-slate-950/80 border border-emerald-500/30 flex flex-col justify-between">
-              <span className="text-[10px] uppercase font-bold text-emerald-400 font-mono">Statut Indexation</span>
+              <span className="text-[10px] uppercase font-bold text-emerald-400 font-mono">Indexing Status</span>
               <div className="text-xs font-bold text-emerald-300 font-mono mt-1 flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                 <span>Property Validated (D+2)</span>
               </div>
-              <span className="text-[10px] text-slate-400 mt-1">Googlebot actif sur sitemap</span>
+              <span className="text-[10px] text-slate-400 mt-1">Googlebot active on sitemap</span>
             </div>
           </div>
 
@@ -2470,7 +2519,7 @@ Try it with your project: https://promptshift.dev
                         </Link>
                       </td>
                       <td className="p-3 text-center text-slate-300">
-                        {item.monthlySearchVolumeEst.toLocaleString('fr-FR')} /m
+                        {item.monthlySearchVolumeEst.toLocaleString('en-US')} /m
                       </td>
                       <td className="p-3">
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/40">
@@ -2503,7 +2552,7 @@ Try it with your project: https://promptshift.dev
                 disabled={seoLoading}
                 className="px-4 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 font-mono text-xs font-semibold border border-cyan-500/40 transition-colors cursor-pointer disabled:opacity-50"
               >
-                📡 Soumettre Sitemap (API)
+                📡 Submit Sitemap (API)
               </button>
 
               <button
@@ -2520,6 +2569,152 @@ Try it with your project: https://promptshift.dev
                 {seoFeedback}
               </div>
             )}
+          </div>
+        </section>
+
+        {/* 🚀 Omnichannel First-100-Sales Launchpad */}
+        <section className="p-6 rounded-3xl bg-gradient-to-br from-slate-900 via-[#0d192b] to-slate-950 border border-emerald-500/40 shadow-2xl flex flex-col gap-5">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-emerald-500/15 border border-emerald-400/40 flex items-center justify-center text-emerald-300 shrink-0">
+                <Zap className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h2 className="text-base font-black text-white">
+                    🚀 Omnichannel First-100-Sales Launchpad (1-Click Distribution &amp; UTM Tracking)
+                  </h2>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold">
+                    $1.99 IMPULSE HOOK
+                  </span>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+                    ~64% Context Bloat Reduction • Saves ~$42/mo
+                  </span>
+                </div>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Ready-to-click submit links and 1-click copyable high-converting posts with dedicated UTM attribution tags across Hacker News, Reddit, MCP Directories, and Product Hunt.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* 4 Omnichannel Distribution Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {[
+              {
+                id: 'hn_show',
+                badge: 'Hacker News • Show HN',
+                title: 'Show HN: PromptShift – In-RAM AST Transpiler Between Cursor .mdc, CLAUDE.md, Windsurf & Copilot',
+                submitLabel: '1-Click Submit Show HN →',
+                submitUrl:
+                  'https://news.ycombinator.com/submitlink?u=https%3A%2F%2Fpromptshift.dev%3Futm_source%3Dhackernews%26utm_medium%3Dshow_hn%26utm_campaign%3Dfirst_100_sales&t=Show%20HN%3A%20PromptShift%20%E2%80%93%20In-RAM%20AST%20Transpiler%20Between%20Cursor%20.mdc%2C%20CLAUDE.md%2C%20Windsurf%20%26%20Copilot',
+                secondaryLinks: [],
+                copyText:
+                  'Hey HN,\n\nWe built PromptShift (https://promptshift.dev?utm_source=hackernews&utm_medium=show_hn_comment&utm_campaign=first_100_sales) to solve duplicate AI coding instructions across Cursor (.cursor/rules/*.mdc), Claude Code (CLAUDE.md), Windsurf (.windsurfrules), and GitHub Copilot (.github/copilot-instructions.md).\n\n- 100% In-RAM Execution & Secret Shield: Pick stack chips, import any GitHub owner/repo, or paste your package.json. Zero server retention + automatic OWASP secret redaction.\n- ~64% Context Bloat Reduction: Splits monolithic prompts into glob-scoped .cursor/rules/*.mdc modules (saves ~$42/mo in redundant tokens).\n- Open CLI & STDIO MCP Server: `npx promptshift --watch` or `npx promptshift --mcp`.\n\n2-file starter is free forever (zero signup). Unlocking all 8 bespoke stack files + 4-in-1 IDE bundle + 50+ Master Rules Vault is a one-time $1.99 pass (zero subscription trap, instant VAT PDF receipt).',
+              },
+              {
+                id: 'reddit_communities',
+                badge: 'Reddit • r/cursor & r/ClaudeAI & r/ChatGPTCoding',
+                title: 'In-RAM AST compiler that turns any package.json or CLAUDE.md into glob-scoped .cursor/rules/*.mdc (cuts token bloat by ~64%)',
+                submitLabel: 'Submit to r/cursor →',
+                submitUrl: 'https://www.reddit.com/r/cursor/submit',
+                secondaryLinks: [
+                  { label: 'r/ClaudeAI', url: 'https://www.reddit.com/r/ClaudeAI/submit' },
+                  { label: 'r/ChatGPTCoding', url: 'https://www.reddit.com/r/ChatGPTCoding/submit' },
+                  { label: 'r/SideProject', url: 'https://www.reddit.com/r/SideProject/submit' },
+                ],
+                copyText:
+                  'If you use Cursor alongside Claude Code or GitHub Copilot, keeping `.cursor/rules/*.mdc` frontmatter globs synchronized with `CLAUDE.md` is tedious—and loading a single massive `.cursorrules` file on every turn burns ~$42/mo in redundant context tokens.\n\nWe built PromptShift (https://promptshift.dev/convert/claude-to-cursor?utm_source=reddit&utm_medium=r_cursor&utm_campaign=first_100_sales):\n1. 4 Input Modes (no local .ZIP needed): Click stack chips (Next.js 15, React 19, Tailwind v4, Supabase RLS, FastAPI, Prisma, Playwright, OWASP), import any GitHub owner/repo, paste your package.json / prompt, or drop local files.\n2. ~64% Context Bloat Reduction: Generates quoted YAML frontmatter globs across 8 modular files.\n3. 100% In-RAM Secret Shield: Automatically redacts sk-*, sk-ant-*, and ghp_* keys.\n\n2-file preview + `npx promptshift` CLI are free. Unlocking all 8 bespoke files + 4-in-1 IDE bundle + 50+ Master Rules Vault is a one-time $1.99 pass (no subscription).',
+              },
+              {
+                id: 'mcp_registries',
+                badge: 'MCP & AI Coding Directories',
+                title: 'Smithery.ai • Glama.ai • cursor.directory • mcp.so • PulseMCP',
+                submitLabel: 'Submit on Smithery.ai →',
+                submitUrl: 'https://smithery.ai/new',
+                secondaryLinks: [
+                  { label: 'Glama.ai MCP', url: 'https://glama.ai/mcp/servers/topaisaas-dev/promptshift' },
+                  { label: 'cursor.directory', url: 'https://cursor.directory' },
+                  { label: 'mcp.so', url: 'https://mcp.so/submit' },
+                  { label: 'PulseMCP', url: 'https://www.pulsemcp.com/submit' },
+                ],
+                copyText:
+                  'Name: PromptShift Universal AST Transpiler & Secret Shield MCP\nRepository: https://github.com/topaisaas-dev/promptshift\nHomepage: https://promptshift.dev?utm_source=mcp_registry&utm_medium=directory&utm_campaign=first_100_sales\nCommand: npx -y promptshift --mcp\nDescription: Deterministic 98.5% AST transpiler & STDIO JSON-RPC 2.0 MCP server between Cursor (.cursor/rules/*.mdc), Claude Code (CLAUDE.md), Windsurf (.windsurfrules), and GitHub Copilot with 100% in-RAM OWASP secret redaction and 1-Click 8-File Stack Rules Builder ($1.99 one-time pass).',
+              },
+              {
+                id: 'ph_devto_linkedin',
+                badge: 'Product Hunt • Dev.to • LinkedIn',
+                title: 'Stop paying the "Context Bloat Tax" across Cursor, Claude Code, GitHub Copilot & Windsurf',
+                submitLabel: 'Submit on Product Hunt →',
+                submitUrl: 'https://www.producthunt.com/posts/new',
+                secondaryLinks: [
+                  { label: 'Dev.to New Post', url: 'https://dev.to/new' },
+                  { label: 'LinkedIn Feed', url: 'https://www.linkedin.com/feed/' },
+                ],
+                copyText:
+                  'Stop paying the "Context Bloat Tax" across Cursor, Claude Code, GitHub Copilot, and Windsurf. ⚡\n\nWhen your repository uses a monolithic rules file—or when CLAUDE.md drifts out of sync with .cursor/rules/*.mdc—your AI agents waste ~64% of every prompt window on irrelevant directives (~$42/mo in redundant tokens).\n\nWith PromptShift v1.2.1 (https://promptshift.dev?utm_source=producthunt_devto&utm_medium=social_launch&utm_campaign=first_100_sales):\n1. Click your stack chips, import any GitHub owner/repo, or paste your package.json.\n2. Compile a bespoke 8-file glob-scoped AI rules suite in 0.4s (100% in-RAM, zero server storage, automatic OWASP secret redaction).\n3. Preview 2 files free, or unlock all 8 files + the 4-in-1 IDE bundle + 50+ Master Rules Vault for a one-time $1.99 pass (zero subscription trap, instant expensable VAT PDF receipt).',
+              },
+            ].map((channel) => (
+              <div
+                key={channel.id}
+                className="p-4 rounded-2xl bg-slate-950/85 border border-slate-800 hover:border-emerald-500/40 flex flex-col justify-between gap-3 transition-all"
+              >
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                      {channel.badge}
+                    </span>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      {channel.secondaryLinks.map((sec) => (
+                        <a
+                          key={sec.label}
+                          href={sec.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-cyan-300 border border-slate-700"
+                        >
+                          {sec.label} ↗
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                  <h3 className="text-xs font-bold text-white leading-snug">{channel.title}</h3>
+                  <pre className="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 text-[10px] text-slate-300 font-mono whitespace-pre-wrap max-h-28 overflow-y-auto">
+                    {channel.copyText}
+                  </pre>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => copyOmnichannelSnippet(channel.id, channel.copyText)}
+                    className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-cyan-500/30 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all"
+                  >
+                    {copiedOmnichannelId === channel.id ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-400" />
+                        <span className="text-emerald-300">Copied UTM Post!</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Copy High-Converting Post</span>
+                      </>
+                    )}
+                  </button>
+
+                  <a
+                    href={channel.submitUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 hover:brightness-110 text-slate-950 font-black text-xs flex items-center gap-1.5 transition-all"
+                  >
+                    <span>{channel.submitLabel}</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+              </div>
+            ))}
           </div>
         </section>
 
