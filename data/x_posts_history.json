@@ -1,6 +1,6 @@
 {
-  "lastRun": "2026-12-28T19:22:44.450Z",
-  "totalBroadcasts": 98,
+  "lastRun": "2026-12-29T04:22:25.123Z",
+  "totalBroadcasts": 99,
   "history": [
     {
       "id": "post-d001-morning",
@@ -875,6 +875,14 @@
       "postedAt": "2026-12-28T19:22:44.450Z",
       "mainTweetId": "mock_main_1798485764450",
       "replyTweetId": "mock_reply_1798485764450",
+      "simulated": true
+    },
+    {
+      "id": "post-d050-morning",
+      "category": "ci-cd",
+      "postedAt": "2026-12-29T04:22:25.123Z",
+      "mainTweetId": "mock_main_1798518145123",
+      "replyTweetId": "mock_reply_1798518145123",
       "simulated": true
     }
   ]
